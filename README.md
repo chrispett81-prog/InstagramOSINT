@@ -1,4 +1,4 @@
-# Instagram OSINT Tool - Archive 
+6# Instagram OSINT Tool - Archive 
 
 
 The Instagram OSINT Tool gets a range of information from an Instagram account that you normally wouldn't be able to get
