@@ -16,6 +16,8 @@ import string
 import sys
 import time
 
+from src.web.download import DownloadError, build_zip
+
 
 class colors:
     HEADER = '\033[95m'
@@ -116,8 +118,8 @@ class InstagramOSINT:
             return 1
         else:
             posts = {}
+            media_urls = []
             for index, post in enumerate(self.profile_meta['entry_data']['ProfilePage'][0]['graphql']['user']['edge_owner_to_timeline_media']['edges']):
-                os.mkdir(str(index))
                 posts[index] = {"Caption": str(post['node']['edge_media_to_caption']['edges'][0]['node']['text']),
                                 "Number of Comments": str(post['node']['edge_media_to_comment']['count']),
                                 "Comments Disabled": str(post['node']['comments_disabled']),
@@ -126,18 +128,20 @@ class InstagramOSINT:
                                 "Location": str(post['node']['location']),
                                 "Accessability Caption": str(post['node']['accessibility_caption'])
                                 }
-
-                # Downloads the thumbnails of the post
-                # Picture is just an int index of the url in the list
-                with open(f'{os.getcwd()}/{index}/' + ''.join([random.choice(string.ascii_uppercase) for x in range(random.randint(1, 9))]) + '.jpg', 'wb') as f:
-                    # Delay the request times randomly (be nice to Instagram)
-                    time.sleep(random.randint(5, 10))
-                    r = requests.get(post['node']['thumbnail_resources'][0]['src'], headers={'User-Agent':random.choice(self.useragents)})
-                    # Takes the content of r and puts it into the file
-                    f.write(r.content)
+                resources = post['node'].get('thumbnail_resources') or []
+                media_url = resources[0].get('src') if resources and isinstance(resources[0], dict) else None
+                if isinstance(media_url, str) and media_url:
+                    media_urls.append(media_url)
 
             with open('posts.txt', 'w') as f:
                 f.write(json.dumps(posts))
+            try:
+                archive, stats = build_zip(media_urls)
+                with open('media.zip', 'wb') as f:
+                    f.write(archive)
+                print(f"Saved {stats['saved']} media items to media.zip")
+            except DownloadError as exc:
+                print(f"[!] Could not download media: {exc}")
 
     def make_directory(self):
         """Makes the profile directory and changes the cwd to it
